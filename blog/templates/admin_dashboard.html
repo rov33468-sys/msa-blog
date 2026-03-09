@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <div class="container">
+        <!-- Header -->
+        <div class="admin-header">
+            <div>
+                <h1 style="font-size: 1.8rem; font-weight: 900;">Dashboard</h1>
+                <p style="color: var(--text-muted); font-size: 0.88rem;">Manage your blogs, events, and features</p>
+            </div>
+            <div style="display: flex; gap: var(--space-sm);">
+                <button class="btn btn-primary" id="new-post-btn">+ New Post</button>
+                <button class="btn btn-ghost" id="logout-btn">Logout</button>
+            </div>
+        </div>
+
+        <!-- Content Type Tabs -->
+        <div class="admin-tabs" id="admin-tabs">
+            <button class="admin-tab active" data-type="blogs">Blogs</button>
+            <button class="admin-tab" data-type="events">Events</button>
+            <button class="admin-tab" data-type="features">Features</button>
+        </div>
+
+        <!-- Content Table -->
+        <div id="content-area">
+            <table class="content-table" id="content-table">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Author</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body">
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 3rem; color: var(--text-muted);">Loading...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ====== CREATE/EDIT MODAL ====== -->
+<div class="modal-overlay" id="post-modal">
+    <div class="modal">
+        <div class="modal-header">
+            <h2 id="modal-title">New Post</h2>
+            <button class="modal-close" id="modal-close-btn">✕</button>
+        </div>
+
+        <form id="post-form">
+            <input type="hidden" id="post-id">
+
+            <div class="form-group">
+                <label class="form-label" for="post-title">Title</label>
+                <input type="text" class="form-input" id="post-title" placeholder="Enter post title" required>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md);">
+                <div class="form-group">
+                    <label class="form-label" for="post-category">Category</label>
+                    <input type="text" class="form-input" id="post-category" placeholder="e.g. Tutorial, Workshop"
+                        value="General">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="post-author">Author</label>
+                    <input type="text" class="form-input" id="post-author" placeholder="Author name" value="MSS Team">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="post-excerpt">Excerpt</label>
+                <textarea class="form-textarea" id="post-excerpt" rows="2"
+                    placeholder="Brief summary of the post..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Body Content</label>
+                <div class="editor-toolbar" id="editor-toolbar">
+                    <button type="button" onclick="execCmd('bold')" title="Bold"><b>B</b></button>
+                    <button type="button" onclick="execCmd('italic')" title="Italic"><i>I</i></button>
+                    <button type="button" onclick="execCmd('underline')" title="Underline"><u>U</u></button>
+                    <button type="button" onclick="execCmd('insertUnorderedList')" title="Bullet List">• List</button>
+                    <button type="button" onclick="execCmd('insertOrderedList')" title="Numbered List">1. List</button>
+                    <button type="button" onclick="execCmd('formatBlock', 'h2')" title="Heading 2">H2</button>
+                    <button type="button" onclick="execCmd('formatBlock', 'h3')" title="Heading 3">H3</button>
+                    <button type="button" onclick="execCmd('formatBlock', 'blockquote')" title="Quote">❝</button>
+                    <button type="button" onclick="var url = prompt('Enter URL:'); if (url) execCmd('createLink', url);"
+                        title="Link">🔗</button>
+                    <button type="button" onclick="execCmd('removeFormat')" title="Clear Format">✖</button>
+                </div>
+                <div class="editor-content" id="post-body" contenteditable="true"></div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Thumbnail</label>
+                <div class="thumb-upload" id="thumb-upload-area">
+                    <input type="file" id="thumb-file" accept="image/*">
+                    <div class="thumb-upload-icon">🖼</div>
+                    <p class="thumb-upload-text">Click or drag to upload thumbnail</p>
+                </div>
+                <input type="hidden" id="post-thumbnail">
+                <img class="thumb-preview" id="thumb-preview" alt="Thumbnail preview">
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md);">
+                <div class="form-group">
+                    <label class="form-label" for="post-read-time">Read Time (min)</label>
+                    <input type="number" class="form-input" id="post-read-time" value="5" min="1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="post-publish-date">Publish Date</label>
+                    <input type="datetime-local" class="form-input" id="post-publish-date">
+                </div>
+            </div>
+
+            <!-- Event-specific fields -->
+            <div id="event-fields" style="display: none;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md);">
+                    <div class="form-group">
+                        <label class="form-label" for="post-event-date">Event Date</label>
+                        <input type="datetime-local" class="form-input" id="post-event-date">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="post-event-location">Event Location</label>
+                        <input type="text" class="form-input" id="post-event-location"
+                            placeholder="e.g. UEM Kolkata Auditorium">
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: var(--space-md); margin-top: var(--space-md);">
+                <label class="form-check">
+                    <input type="checkbox" id="post-published" checked>
+                    <span style="font-size: 0.88rem; color: var(--text-secondary);">Published</span>
+                </label>
+                <label class="form-check">
+                    <input type="checkbox" id="post-featured">
+                    <span style="font-size: 0.88rem; color: var(--text-secondary);">Featured</span>
+                </label>
+            </div>
+
+            <div style="display: flex; gap: var(--space-md); margin-top: var(--space-xl); justify-content: flex-end;">
+                <button type="button" class="btn btn-ghost" id="modal-cancel-btn">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="save-btn">Save Post</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/admin.js"></script>
+{% endblock %}

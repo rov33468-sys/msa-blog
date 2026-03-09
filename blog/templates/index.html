@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<!-- ====== HERO / FEATURED POST ====== -->
+<section class="hero">
+    <div class="container">
+        {% if featured %}
+        <a href="/{{ featured_type }}/{{ featured.slug }}" class="hero-featured" id="hero-featured">
+            {% if featured.thumbnail %}
+            <img src="{{ featured.thumbnail }}" alt="{{ featured.title }}" class="hero-image" loading="eager">
+            {% else %}
+            <div class="hero-image" style="background: linear-gradient(135deg, var(--bg-secondary), var(--bg-primary));"></div>
+            {% endif %}
+            <div class="hero-overlay"></div>
+            <div class="hero-content">
+                <span class="hero-badge">
+                    ★ Featured {{ featured_type[:-1] | title }}
+                </span>
+                <h1 class="hero-title">{{ featured.title }}</h1>
+                <p class="hero-excerpt">{{ featured.excerpt }}</p>
+                <div class="hero-meta">
+                    <span>✍ {{ featured.author }}</span>
+                    <span>⏱ {{ featured.read_time }} min read</span>
+                    <span>📂 {{ featured.category }}</span>
+                    {% if featured.publish_date %}
+                    <span>📅 {{ featured.publish_date.strftime('%b %d, %Y') }}</span>
+                    {% endif %}
+                </div>
+                <span class="btn btn-primary">Read Article →</span>
+            </div>
+        </a>
+        {% else %}
+        <div class="hero-featured" style="min-height: 350px; align-items: center; justify-content: center;">
+            <div class="hero-content" style="text-align: center; max-width: 100%;">
+                <h1 class="hero-title">Welcome to MSS UEMK</h1>
+                <p class="hero-excerpt">Build • Innovate • Collaborate • Lead</p>
+                <p style="color: var(--text-muted); margin-top: 1rem;">No content yet. Log in to the admin dashboard to create your first post.</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- ====== LATEST POSTS ====== -->
+<section class="section">
+    <div class="container">
+        <div class="main-layout">
+            <!-- Content Area -->
+            <div>
+                <div class="section-header">
+                    <h2 class="section-title">Latest <span>Posts</span></h2>
+                    <div class="category-tabs" id="home-tabs">
+                        <button class="category-tab active" data-filter="all">All</button>
+                        <button class="category-tab" data-filter="blogs">Blogs</button>
+                        <button class="category-tab" data-filter="events">Events</button>
+                        <button class="category-tab" data-filter="features">Features</button>
+                    </div>
+                </div>
+
+                <div class="card-grid stagger" id="posts-grid">
+                    {% for post in latest %}
+                    <article class="card fade-in" data-type="{{ post.type }}">
+                        <div class="card-thumbnail">
+                            {% if post.item.thumbnail %}
+                            <img src="{{ post.item.thumbnail }}" alt="{{ post.item.title }}" loading="lazy">
+                            {% else %}
+                            <div style="width:100%;height:100%;background:linear-gradient(135deg, #0a0e1f, #1a1e3f);display:flex;align-items:center;justify-content:center;color:var(--accent-light);font-family:var(--font-heading);font-size:2rem;font-weight:900;">MSS</div>
+                            {% endif %}
+                            <span class="card-category">{{ post.item.category }}</span>
+                        </div>
+                        <div class="card-body">
+                            <h3 class="card-title">{{ post.item.title }}</h3>
+                            <p class="card-excerpt">{{ post.item.excerpt }}</p>
+                            <div class="card-footer">
+                                <div class="card-meta">
+                                    <span>✍ {{ post.item.author }}</span>
+                                    <span>⏱ {{ post.item.read_time }}m</span>
+                                </div>
+                                <a href="/{{ post.type }}/{{ post.item.slug }}" class="card-link">Read More →</a>
+                            </div>
+                        </div>
+                    </article>
+                    {% endfor %}
+
+                    {% if not latest %}
+                    <div style="grid-column: 1/-1; text-align: center; padding: 4rem 2rem; color: var(--text-muted);">
+                        <p style="font-size: 1.1rem; margin-bottom: 1rem;">No posts yet.</p>
+                        <a href="/admin-login" class="btn btn-ghost">Go to Admin Dashboard</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <!-- Search -->
+                <div class="sidebar-widget">
+                    <h3 class="widget-title">Search</h3>
+                    <div class="search-box">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" class="search-input" id="sidebar-search" placeholder="Search posts..." aria-label="Search posts">
+                    </div>
+                </div>
+
+                <!-- Categories -->
+                <div class="sidebar-widget">
+                    <h3 class="widget-title">Categories</h3>
+                    <ul class="category-list">
+                        {% for cat_name, cat_count in categories.items() %}
+                        <li>
+                            <a href="/blogs?category={{ cat_name }}">
+                                {{ cat_name }}
+                                <span class="category-count">{{ cat_count }}</span>
+                            </a>
+                        </li>
+                        {% endfor %}
+                        {% if not categories %}
+                        <li><span style="color: var(--text-muted); padding: 0.5rem; font-size: 0.88rem;">No categories yet</span></li>
+                        {% endif %}
+                    </ul>
+                </div>
+
+                <!-- Popular Posts -->
+                <div class="sidebar-widget">
+                    <h3 class="widget-title">Popular Posts</h3>
+                    {% for post in popular %}
+                    <a href="/{{ post.type }}/{{ post.item.slug }}" class="popular-post">
+                        <div class="popular-post-thumb">
+                            {% if post.item.thumbnail %}
+                            <img src="{{ post.item.thumbnail }}" alt="{{ post.item.title }}" loading="lazy">
+                            {% else %}
+                            <div style="width:100%;height:100%;background:linear-gradient(135deg,#0a0e1f,#1a1e3f);display:flex;align-items:center;justify-content:center;color:var(--accent-light);font-size:0.7rem;font-weight:700;">MSS</div>
+                            {% endif %}
+                        </div>
+                        <div class="popular-post-info">
+                            <h4>{{ post.item.title }}</h4>
+                            <span class="meta">{{ post.item.read_time }} min read</span>
+                        </div>
+                    </a>
+                    {% endfor %}
+                    {% if not popular %}
+                    <p style="color: var(--text-muted); font-size: 0.88rem;">No posts yet</p>
+                    {% endif %}
+                </div>
+
+                <!-- Newsletter -->
+                <div class="sidebar-widget">
+                    <h3 class="widget-title">Newsletter</h3>
+                    <p class="newsletter-text">Stay updated with the latest from MSS UEMK. Get blogs, event announcements, and feature spotlights delivered to your inbox.</p>
+                    <form class="newsletter-form" id="newsletter-form" onsubmit="return false;">
+                        <input type="email" class="newsletter-input" placeholder="your@email.com" required aria-label="Email for newsletter">
+                        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Subscribe →</button>
+                    </form>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>
+{% endblock %}

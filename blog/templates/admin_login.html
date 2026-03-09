@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Admin Login{% endblock %}
+
+{% block content %}
+<div class="login-wrapper">
+    <div class="login-card">
+        <div class="logo" style="justify-content: center; margin-bottom: var(--space-xl);">
+            <div class="logo-icon">M</div>
+            <span>MSS UEMK</span>
+        </div>
+        <h2>Admin Login</h2>
+        <p class="subtitle">Access the content management dashboard</p>
+
+        <form id="login-form">
+            <div class="form-group">
+                <label class="form-label" for="username">Username</label>
+                <input type="text" class="form-input" id="username" placeholder="Enter your username" required
+                    autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="password">Password</label>
+                <input type="password" class="form-input" id="password" placeholder="Enter your password" required
+                    autocomplete="current-password">
+            </div>
+            <p class="form-error" id="login-error" style="display:none;"></p>
+            <button type="submit" class="btn btn-primary" id="login-btn"
+                style="width: 100%; justify-content: center; margin-top: var(--space-md);">
+                Sign In →
+            </button>
+        </form>
+
+        <p style="text-align: center; margin-top: var(--space-xl); font-size: 0.82rem; color: var(--text-muted);">
+            <a href="/" style="color: var(--text-secondary);">← Back to Home</a>
+        </p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('login-btn');
+        const errorEl = document.getElementById('login-error');
+        errorEl.style.display = 'none';
+        btn.textContent = 'Signing in...';
+        btn.disabled = true;
+
+        try {
+            const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    username: document.getElementById('username').value,
+                    password: document.getElementById('password').value,
+                }),
+            });
+
+            if (!res.ok) {
+                const data = await res.json();
+                throw new Error(data.detail || 'Login failed');
+            }
+
+            const data = await res.json();
+            localStorage.setItem('mss_token', data.access_token);
+            window.location.href = '/admin-dashboard';
+        } catch (err) {
+            errorEl.textContent = err.message;
+            errorEl.style.display = 'block';
+            btn.textContent = 'Sign In →';
+            btn.disabled = false;
+        }
+    });
+</script>
+{% endblock %}

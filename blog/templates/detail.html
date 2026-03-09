@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title }}{% endblock %}
+
+{% block head %}
+<meta property="og:title" content="{{ item.title }}">
+<meta property="og:description" content="{{ item.excerpt }}">
+{% if item.thumbnail %}
+<meta property="og:image" content="{{ item.thumbnail }}">{% endif %}
+{% endblock %}
+
+{% block content %}
+<!-- ====== ARTICLE HERO ====== -->
+<div class="article-hero">
+    {% if item.thumbnail %}
+    <img src="{{ item.thumbnail }}" alt="{{ item.title }}">
+    {% else %}
+    <div style="width:100%;height:100%;background:linear-gradient(135deg, #0a0e1f 0%, #050505 100%);"></div>
+    {% endif %}
+    <div class="article-hero-overlay"></div>
+    <div class="article-hero-content">
+        <div class="container">
+            <span class="hero-badge">{{ item.category }}</span>
+            <h1 class="hero-title">{{ item.title }}</h1>
+            <div class="hero-meta">
+                <span>✍ {{ item.author }}</span>
+                <span>⏱ {{ item.read_time }} min read</span>
+                {% if item.publish_date %}
+                <span>📅 {{ item.publish_date.strftime('%B %d, %Y') }}</span>
+                {% endif %}
+                {% if content_type == 'events' and item.event_date %}
+                <span>📍 {{ item.event_location }}</span>
+                <span>🗓 Event: {{ item.event_date.strftime('%B %d, %Y') }}</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ====== ARTICLE BODY ====== -->
+<div class="article-body">
+    {{ item.body | safe }}
+
+    <!-- Share -->
+    <div class="article-share">
+        <span>Share</span>
+        <a href="https://twitter.com/intent/tweet?text={{ item.title }}" target="_blank" class="btn btn-ghost btn-sm"
+            rel="noopener">Twitter</a>
+        <a href="https://www.linkedin.com/shareArticle?mini=true&title={{ item.title }}" target="_blank"
+            class="btn btn-ghost btn-sm" rel="noopener">LinkedIn</a>
+        <button class="btn btn-ghost btn-sm"
+            onclick="navigator.clipboard.writeText(window.location.href); showToast('Link copied!');">Copy Link</button>
+    </div>
+</div>
+
+<!-- ====== RELATED POSTS ====== -->
+{% if related %}
+<section class="related-posts">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Related <span>{{ content_type | title }}</span></h2>
+            <a href="/{{ content_type }}" class="btn btn-ghost btn-sm">View All →</a>
+        </div>
+        <div class="card-grid stagger">
+            {% for rel in related %}
+            <article class="card fade-in">
+                <div class="card-thumbnail">
+                    {% if rel.thumbnail %}
+                    <img src="{{ rel.thumbnail }}" alt="{{ rel.title }}" loading="lazy">
+                    {% else %}
+                    <div
+                        style="width:100%;height:100%;background:linear-gradient(135deg,#0a0e1f,#1a1e3f);display:flex;align-items:center;justify-content:center;color:var(--accent-light);font-family:var(--font-heading);font-size:2rem;font-weight:900;">
+                        MSS</div>
+                    {% endif %}
+                    <span class="card-category">{{ rel.category }}</span>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">{{ rel.title }}</h3>
+                    <p class="card-excerpt">{{ rel.excerpt }}</p>
+                    <div class="card-footer">
+                        <div class="card-meta">
+                            <span>✍ {{ rel.author }}</span>
+                            <span>⏱ {{ rel.read_time }}m</span>
+                        </div>
+                        <a href="/{{ content_type }}/{{ rel.slug }}" class="card-link">Read More →</a>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<!-- ====== LISTING HEADER ====== -->
+<section class="listing-header">
+    <div class="container">
+        <h1 class="listing-title">{{ title }}</h1>
+        <p class="listing-subtitle">{{ subtitle }}</p>
+    </div>
+</section>
+
+<!-- ====== FILTER BAR + GRID ====== -->
+<section class="section" style="padding-top: 0;">
+    <div class="container">
+        <div class="main-layout">
+            <div>
+                <!-- Filter Bar -->
+                <div class="filter-bar">
+                    <div class="search-box" style="flex: 1; min-width: 220px;">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" class="search-input" id="listing-search"
+                            placeholder="Search {{ content_type }}..." value="{{ search }}" aria-label="Search">
+                    </div>
+                    <div class="category-tabs" id="listing-tabs">
+                        <button class="category-tab {% if not category %}active{% endif %}"
+                            data-category="">All</button>
+                        {% for cat_name, cat_count in categories.items() %}
+                        <button class="category-tab {% if category == cat_name %}active{% endif %}"
+                            data-category="{{ cat_name }}">{{ cat_name }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Results Count -->
+                <p style="color: var(--text-muted); font-size: 0.82rem; margin-bottom: var(--space-lg);">
+                    Showing {{ items|length }} of {{ total }} {{ content_type }}
+                    {% if search %} matching "<strong style="color: var(--accent-light);">{{ search }}</strong>"{% endif
+                    %}
+                    {% if category %} in <strong style="color: var(--accent-light);">{{ category }}</strong>{% endif %}
+                </p>
+
+                <!-- Card Grid -->
+                <div class="card-grid stagger" id="listing-grid">
+                    {% for item in items %}
+                    <article class="card fade-in">
+                        <div class="card-thumbnail">
+                            {% if item.thumbnail %}
+                            <img src="{{ item.thumbnail }}" alt="{{ item.title }}" loading="lazy">
+                            {% else %}
+                            <div
+                                style="width:100%;height:100%;background:linear-gradient(135deg, #0a0e1f, #1a1e3f);display:flex;align-items:center;justify-content:center;color:var(--accent-light);font-family:var(--font-heading);font-size:2rem;font-weight:900;">
+                                MSS</div>
+                            {% endif %}
+                            <span class="card-category">{{ item.category }}</span>
+                        </div>
+                        <div class="card-body">
+                            <h3 class="card-title">{{ item.title }}</h3>
+                            <p class="card-excerpt">{{ item.excerpt }}</p>
+                            <div class="card-footer">
+                                <div class="card-meta">
+                                    <span>✍ {{ item.author }}</span>
+                                    <span>⏱ {{ item.read_time }}m</span>
+                                    {% if content_type == 'events' and item.event_date %}
+                                    <span>📅 {{ item.event_date.strftime('%b %d') }}</span>
+                                    {% endif %}
+                                </div>
+                                <a href="/{{ content_type }}/{{ item.slug }}" class="card-link">Read More →</a>
+                            </div>
+                        </div>
+                    </article>
+                    {% endfor %}
+
+                    {% if not items %}
+                    <div style="grid-column: 1/-1; text-align: center; padding: 4rem 2rem; color: var(--text-muted);">
+                        <p style="font-size: 1.2rem; margin-bottom: 0.5rem;">No {{ content_type }} found</p>
+                        <p>Try adjusting your search or filters.</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Load More -->
+                {% if has_more %}
+                <div class="load-more-wrapper">
+                    <button class="btn btn-ghost" id="load-more-btn" data-content-type="{{ content_type }}"
+                        data-page="{{ page + 1 }}" data-search="{{ search }}" data-category="{{ category }}">
+                        Load More →
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-widget">
+                    <h3 class="widget-title">Categories</h3>
+                    <ul class="category-list">
+                        <li><a href="/{{ content_type }}" class="{% if not category %}active{% endif %}">All <span
+                                    class="category-count">{{ total }}</span></a></li>
+                        {% for cat_name, cat_count in categories.items() %}
+                        <li><a href="/{{ content_type }}?category={{ cat_name }}"
+                                class="{% if category == cat_name %}active{% endif %}">{{ cat_name }} <span
+                                    class="category-count">{{ cat_count }}</span></a></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <div class="sidebar-widget">
+                    <h3 class="widget-title">Newsletter</h3>
+                    <p class="newsletter-text">Never miss an update from MSS UEMK.</p>
+                    <form class="newsletter-form" id="newsletter-form" onsubmit="return false;">
+                        <input type="email" class="newsletter-input" placeholder="your@email.com" required>
+                        <button type="submit" class="btn btn-primary"
+                            style="width:100%;justify-content:center;">Subscribe →</button>
+                    </form>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Category tab filtering
+        const tabs = document.querySelectorAll('#listing-tabs .category-tab');
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const cat = tab.dataset.category;
+                const search = document.getElementById('listing-search').value;
+                const params = new URLSearchParams();
+                if (search) params.set('search', search);
+                if (cat) params.set('category', cat);
+                window.location.href = '/{{ content_type }}' + (params.toString() ? '?' + params.toString() : '');
+            });
+        });
+
+        // Search with debounce
+        let searchTimer;
+        const searchInput = document.getElementById('listing-search');
+        searchInput.addEventListener('input', () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => {
+                const params = new URLSearchParams(window.location.search);
+                if (searchInput.value) {
+                    params.set('search', searchInput.value);
+                } else {
+                    params.delete('search');
+                }
+                params.delete('page');
+                window.location.href = '/{{ content_type }}' + (params.toString() ? '?' + params.toString() : '');
+            }, 600);
+        });
+
+        // Load More
+        const loadMoreBtn = document.getElementById('load-more-btn');
+        if (loadMoreBtn) {
+            loadMoreBtn.addEventListener('click', async () => {
+                const contentType = loadMoreBtn.dataset.contentType;
+                const page = parseInt(loadMoreBtn.dataset.page);
+                const search = loadMoreBtn.dataset.search;
+                const category = loadMoreBtn.dataset.category;
+
+                loadMoreBtn.textContent = 'Loading...';
+                loadMoreBtn.disabled = true;
+
+                const params = new URLSearchParams({ page });
+                if (search) params.set('search', search);
+                if (category) params.set('category', category);
+
+                try {
+                    const res = await fetch(`/api/${contentType}?${params.toString()}`);
+                    const data = await res.json();
+
+                    const grid = document.getElementById('listing-grid');
+                    data.items.forEach(item => {
+                        const card = document.createElement('article');
+                        card.className = 'card fade-in';
+                        card.innerHTML = `
+                        <div class="card-thumbnail">
+                            ${item.thumbnail
+                                ? `<img src="${item.thumbnail}" alt="${item.title}" loading="lazy">`
+                                : `<div style="width:100%;height:100%;background:linear-gradient(135deg,#0a0e1f,#1a1e3f);display:flex;align-items:center;justify-content:center;color:var(--accent-light);font-family:var(--font-heading);font-size:2rem;font-weight:900;">MSS</div>`
+                            }
+                            <span class="card-category">${item.category}</span>
+                        </div>
+                        <div class="card-body">
+                            <h3 class="card-title">${item.title}</h3>
+                            <p class="card-excerpt">${item.excerpt}</p>
+                            <div class="card-footer">
+                                <div class="card-meta">
+                                    <span>✍ ${item.author}</span>
+                                    <span>⏱ ${item.read_time}m</span>
+                                </div>
+                                <a href="/${contentType}/${item.slug}" class="card-link">Read More →</a>
+                            </div>
+                        </div>
+                    `;
+                        grid.appendChild(card);
+                        requestAnimationFrame(() => card.classList.add('visible'));
+                    });
+
+                    if (data.has_more) {
+                        loadMoreBtn.dataset.page = page + 1;
+                        loadMoreBtn.textContent = 'Load More →';
+                        loadMoreBtn.disabled = false;
+                    } else {
+                        loadMoreBtn.parentElement.remove();
+                    }
+                } catch (err) {
+                    loadMoreBtn.textContent = 'Error. Try Again →';
+                    loadMoreBtn.disabled = false;
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}
